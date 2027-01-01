@@ -1,0 +1,284 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Empty Street — Median Stack People Remover</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏙️</text></svg>">
+<meta name="description" content="Stack 3–50 photos of the same view and median-blend the people away. On-device, no account, no upload.">
+<style>
+:root{--bg:#050911;--panel:rgba(8,22,40,.97);--cy:#00f0ff;--or:#ffaa00;--tx:#dff7ff;--mut:#8fb8c9;--line:rgba(0,240,255,.32)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;font-family:Rajdhani,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;height:100dvh;overflow:hidden;background-image:linear-gradient(rgba(0,240,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,240,255,.05) 1px,transparent 1px);background-size:36px 36px}
+button{border:1px solid var(--line);background:rgba(0,240,255,.08);color:var(--tx);padding:8px 12px;cursor:pointer;font:700 15px Rajdhani,system-ui,sans-serif;min-height:44px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+button.on,button.primary{background:var(--cy);color:#03222b;border-color:var(--cy)}
+button:disabled{opacity:.4;cursor:default}
+select{background:#071426;color:var(--tx);border:1px solid var(--line);padding:9px;font:600 15px Rajdhani,system-ui,sans-serif;min-height:44px;width:100%}
+input[type=range]{accent-color:var(--cy);height:36px}
+label{font-size:13px;color:var(--mut);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+#topbar{display:flex;align-items:center;gap:10px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top));border-bottom:1px solid var(--line);background:rgba(5,9,17,.85);z-index:5}
+#topbar h1{font-size:19px;margin:0;letter-spacing:.06em;text-transform:uppercase}
+#topbar h1 span{color:var(--cy)}
+#status{margin-left:auto;color:var(--mut);font-size:14px;font-weight:600;text-align:right}
+#menuBtn{margin-left:6px;min-width:44px;font-size:18px}
+#stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;padding:10px}
+#compare{position:relative;max-width:100%;max-height:100%;line-height:0;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(0,0,0,.6)}
+#compare canvas{max-width:100%;max-height:calc(100dvh - 210px);width:auto;height:auto;display:block}
+#beforeWrap{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#beforeWrap canvas{position:absolute;top:0;left:0}
+.tag{position:absolute;top:8px;font:700 12px Rajdhani,system-ui,sans-serif;letter-spacing:.08em;padding:3px 8px;background:rgba(3,18,28,.8);color:var(--cy);border:1px solid var(--line);line-height:1.2;pointer-events:none;z-index:2}
+#tagBefore{left:8px}#tagAfter{right:8px;color:var(--or)}
+#empty{max-width:520px;text-align:center;padding:24px;border:1px dashed var(--line);background:rgba(8,22,40,.6)}
+#empty h2{margin:0 0 8px;font-size:24px}#empty p{color:var(--mut);font-size:16px;line-height:1.45;margin:6px 0}
+#compareBar{display:flex;align-items:center;gap:10px;padding:0 14px}
+#compareBar input{flex:1}
+#thumbs{display:flex;gap:6px;overflow-x:auto;padding:6px 12px;min-height:0}
+#thumbs img{height:52px;width:auto;border:1px solid var(--line);flex:none}
+#bottombar{display:flex;gap:8px;padding:8px 12px;padding-bottom:calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(5,9,17,.85);flex-wrap:wrap;z-index:5}
+#bottombar button{flex:1;min-width:104px}
+#progressWrap{height:6px;background:rgba(0,240,255,.12)}
+#progress{height:100%;width:0;background:linear-gradient(90deg,var(--cy),var(--or));transition:width .15s}
+#panel{position:absolute;top:0;right:0;bottom:0;width:min(320px,88vw);background:var(--panel);border-left:1px solid var(--line);z-index:10;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;padding-top:calc(16px + env(safe-area-inset-top));transform:translateX(105%);transition:transform .25s}
+#panel.open{transform:none}
+#panel h2{margin:0 0 4px;font-size:18px;text-transform:uppercase;letter-spacing:.06em}
+#panel section{margin:18px 0}
+#panel p{color:var(--mut);line-height:1.45;font-size:15px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.seg button{flex:1;min-width:64px}
+.check{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--tx);text-transform:none;letter-spacing:0;min-height:44px}
+.check input{width:22px;height:22px;accent-color:var(--cy)}
+.warn{border-left:3px solid var(--or);padding:6px 10px;background:rgba(255,170,0,.08)}
+#panelClose{float:right;min-width:44px}
+@media(max-width:560px){#status{display:none}#compare canvas{max-height:calc(100dvh - 240px)}}
+</style></head><body>
+<header id="topbar"><h1>Empty <span>Street</span></h1><div id="status">No photos yet</div><button id="menuBtn" aria-label="Options">☰</button></header>
+<div id="progressWrap"><div id="progress"></div></div>
+<main id="stage">
+  <div id="empty">
+    <h2>🏙️ Make the crowd vanish</h2>
+    <p>Add <b>3–50 photos of the same view</b> — tripod, same framing, people moving between shots. Median stacking keeps what never moves and deletes everyone who does.</p>
+    <p>Everything runs on this device. Nothing is uploaded.</p>
+  </div>
+  <div id="compare" hidden>
+    <canvas id="afterCv"></canvas>
+    <div id="beforeWrap"><canvas id="beforeCv"></canvas></div>
+    <div class="tag" id="tagBefore">BEFORE</div><div class="tag" id="tagAfter">AFTER</div>
+  </div>
+</main>
+<div id="compareBar" hidden><label for="compareSlider">Before</label><input id="compareSlider" type="range" min="0" max="100" value="50"><label>After</label></div>
+<div id="thumbs"></div>
+<nav id="bottombar">
+  <button id="addBtn">📷 Add photos</button>
+  <button id="sampleBtn">▶ Sample</button>
+  <button id="stackBtn" class="primary" disabled>✨ Stack &amp; empty</button>
+  <button id="exportBtn" disabled>⬇ Export</button>
+</nav>
+<aside id="panel">
+  <button id="panelClose" aria-label="Close options">✕</button>
+  <h2>Options</h2>
+  <section><label>Blend mode</label>
+    <div class="seg" id="modeSeg">
+      <button data-mode="median" class="on">Median</button><button data-mode="mean">Mean</button><button data-mode="min">Min</button><button data-mode="max">Max</button>
+    </div>
+    <p>Median removes people. Mean is a long-exposure ghost blur. Min keeps the darkest value (night trails out), max the brightest (light trails in).</p>
+  </section>
+  <section><label for="sizeSel">Working size (long edge)</label>
+    <select id="sizeSel"><option value="800">800 px — fast</option><option value="1200">1200 px</option><option value="1600" selected>1600 px — balanced</option><option value="2400">2400 px — slow</option><option value="0">Full size — very slow</option></select>
+    <p>Photos are downscaled before stacking. 31 phone photos at full size can take minutes and gigabytes; 1600 px usually finishes in seconds.</p>
+  </section>
+  <section><label>Alignment</label>
+    <label class="check"><input type="checkbox" id="alignChk" checked> Basic shift-align each photo</label>
+    <p class="warn">⚠️ Alignment only corrects small shifts (a few pixels). It cannot fix rotation, zoom, or a moved tripod. If edges look doubled, reshoot locked off — no slider saves that.</p>
+  </section>
+  <section><label for="fmtSel">Export format</label>
+    <select id="fmtSel"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option></select>
+  </section>
+  <section><label>How to shoot it</label>
+    <p>1. Tripod or phone braced dead still. Same framing every shot.<br>
+    2. Lock focus and exposure if your camera app allows.<br>
+    3. Shoot 10–31 frames over a minute or two. More frames, cleaner street.<br>
+    4. Anyone standing still the whole time stays. That is physics, not a bug.<br>
+    5. Odd frame counts work best for median.</p>
+  </section>
+  <section><label>Clear</label><div class="seg"><button id="clearBtn">Remove all photos</button></div></section>
+</aside>
+<input id="fileInput" type="file" accept="image/*" multiple hidden>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const state={photos:[],mode:'median',result:null,busy:false};
+const statusEl=$('#status'),progressEl=$('#progress');
+function setStatus(t){statusEl.textContent=t}
+function setProgress(f){progressEl.style.width=(f*100).toFixed(1)+'%';if(f>=1)setTimeout(()=>progressEl.style.width='0',600)}
+$('#menuBtn').onclick=()=>$('#panel').classList.toggle('open');
+$('#panelClose').onclick=()=>$('#panel').classList.remove('open');
+$('#modeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;state.mode=b.dataset.mode;document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.toggle('on',x===b))});
+$('#addBtn').onclick=()=>$('#fileInput').click();
+$('#fileInput').addEventListener('change',async e=>{
+  const files=[...e.target.files];e.target.value='';
+  for(const f of files){
+    if(state.photos.length>=50){setStatus('50 photo limit reached');break}
+    try{const bmp=await createImageBitmap(f);state.photos.push({bmp,name:f.name});}catch(err){setStatus('Could not read '+f.name)}
+  }
+  refresh();
+});
+$('#clearBtn').onclick=()=>{state.photos.forEach(p=>p.bmp.close&&p.bmp.close());state.photos=[];state.result=null;refresh()};
+function refresh(){
+  const n=state.photos.length;
+  $('#thumbs').innerHTML='';
+  state.photos.forEach(p=>{const c=document.createElement('canvas');const s=104/Math.max(p.bmp.width,p.bmp.height);c.width=Math.max(1,p.bmp.width*s);c.height=Math.max(1,p.bmp.height*s);c.getContext('2d').drawImage(p.bmp,0,0,c.width,c.height);const img=new Image();img.src=c.toDataURL();img.alt=p.name;$('#thumbs').appendChild(img)});
+  $('#stackBtn').disabled=n<3||state.busy;
+  setStatus(n===0?'No photos yet':n<3?n+' photo'+(n>1?'s':'')+' — need at least 3':n+' photos ready');
+  if(n&&!state.result)showBeforeOnly();
+  if(!n){$('#compare').hidden=true;$('#compareBar').hidden=true;$('#empty').hidden=false;$('#exportBtn').disabled=true}
+}
+function targetDims(){
+  const first=state.photos[0].bmp,cap=+$('#sizeSel').value;
+  let w=first.width,h=first.height;
+  if(cap&&Math.max(w,h)>cap){const s=cap/Math.max(w,h);w=Math.round(w*s);h=Math.round(h*s)}
+  return{w,h};
+}
+function drawCover(ctx,bmp,w,h,dx,dy){
+  const s=Math.max(w/bmp.width,h/bmp.height),dw=bmp.width*s,dh=bmp.height*s;
+  ctx.drawImage(bmp,(w-dw)/2+(dx||0),(h-dh)/2+(dy||0),dw,dh);
+}
+function frameCanvas(bmp,w,h,dx,dy){const c=document.createElement('canvas');c.width=w;c.height=h;drawCover(c.getContext('2d',{willReadFrequently:true}),bmp,w,h,dx,dy);return c}
+function showBeforeOnly(){
+  const{w,h}=targetDims();const c=frameCanvas(state.photos[0].bmp,w,h);
+  for(const id of['#beforeCv','#afterCv']){const cv=$(id);cv.width=w;cv.height=h;cv.getContext('2d').drawImage(c,0,0)}
+  $('#empty').hidden=true;$('#compare').hidden=false;$('#compareBar').hidden=false;applyCompare();
+}
+function applyCompare(){
+  const v=+$('#compareSlider').value;
+  $('#beforeWrap').style.clipPath='inset(0 '+(100-v)+'% 0 0)';
+  const after=$('#afterCv'),before=$('#beforeCv');
+  before.style.width=after.clientWidth+'px';before.style.height=after.clientHeight+'px';
+}
+$('#compareSlider').addEventListener('input',applyCompare);
+addEventListener('resize',applyCompare);
+// --- basic shift alignment: grayscale cross-correlation on a small copy ---
+function graySmall(bmp,w,h){
+  const sw=160,sh=Math.max(1,Math.round(160*h/w)),c=frameCanvas(bmp,sw,sh);
+  const d=c.getContext('2d').getImageData(0,0,sw,sh).data,g=new Float32Array(sw*sh);
+  for(let i=0;i<sw*sh;i++)g[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];
+  return{g,sw,sh};
+}
+function estimateShift(ref,img,w,h){
+  const R=6;let best={dx:0,dy:0,err:Infinity};
+  for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){
+    let err=0,cnt=0;
+    for(let y=R;y<ref.sh-R;y+=2)for(let x=R;x<ref.sw-R;x+=2){
+      const a=ref.g[y*ref.sw+x],b=img.g[(y+dy)*img.sw+(x+dx)];err+=(a-b)*(a-b);cnt++;
+    }
+    err/=cnt;if(err<best.err)best={dx,dy,err};
+  }
+  // shift needed to move img back onto ref, scaled to working size
+  return{dx:-best.dx*w/ref.sw,dy:-best.dy*h/ref.sh};
+}
+// --- worker stack ---
+const workerSrc=`
+onmessage=e=>{
+  const{buffers,mode,w,h}=e.data,frames=buffers.map(b=>new Uint8ClampedArray(b)),n=frames.length;
+  const out=new Uint8ClampedArray(w*h*4),vals=new Array(n);
+  const rowsPerChunk=Math.max(1,Math.floor(200000/w));
+  for(let y0=0;y0<h;y0+=rowsPerChunk){
+    const y1=Math.min(h,y0+rowsPerChunk);
+    for(let i=y0*w*4;i<y1*w*4;i+=4){
+      for(let ch=0;ch<3;ch++){
+        if(mode==='mean'){let s=0;for(let k=0;k<n;k++)s+=frames[k][i+ch];out[i+ch]=s/n}
+        else if(mode==='min'){let m=255;for(let k=0;k<n;k++){const v=frames[k][i+ch];if(v<m)m=v}out[i+ch]=m}
+        else if(mode==='max'){let m=0;for(let k=0;k<n;k++){const v=frames[k][i+ch];if(v>m)m=v}out[i+ch]=m}
+        else{for(let k=0;k<n;k++)vals[k]=frames[k][i+ch];vals.sort((a,b)=>a-b);out[i+ch]=n%2?vals[(n-1)/2]:(vals[n/2-1]+vals[n/2])/2}
+      }
+      out[i+3]=255;
+    }
+    postMessage({type:'progress',f:y1/h});
+  }
+  postMessage({type:'done',buffer:out.buffer},[out.buffer]);
+};`;
+async function stack(){
+  if(state.busy||state.photos.length<3)return;
+  state.busy=true;$('#stackBtn').disabled=true;
+  const{w,h}=targetDims(),align=$('#alignChk').checked;
+  setStatus('Preparing '+state.photos.length+' frames at '+w+'×'+h+'…');setProgress(0.02);
+  await new Promise(r=>setTimeout(r,30));
+  const ref=align?graySmall(state.photos[0].bmp,w,h):null;
+  const buffers=[];
+  for(let i=0;i<state.photos.length;i++){
+    let dx=0,dy=0;
+    if(align&&i>0){const s=estimateShift(ref,graySmall(state.photos[i].bmp,w,h),w,h);dx=s.dx;dy=s.dy}
+    const c=frameCanvas(state.photos[i].bmp,w,h,dx,dy);
+    buffers.push(c.getContext('2d').getImageData(0,0,w,h).data.buffer);
+    setProgress(0.02+0.18*(i+1)/state.photos.length);
+    if(i%4===3)await new Promise(r=>setTimeout(r,0));
+  }
+  setStatus('Stacking ('+state.mode+')…');
+  const worker=new Worker(URL.createObjectURL(new Blob([workerSrc],{type:'text/javascript'})));
+  worker.onmessage=e=>{
+    if(e.data.type==='progress'){setProgress(0.2+0.8*e.data.f);return}
+    worker.terminate();
+    const after=$('#afterCv');after.width=w;after.height=h;
+    after.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(e.data.buffer),w,h),0,0);
+    const before=$('#beforeCv');before.width=w;before.height=h;
+    before.getContext('2d').drawImage(frameCanvas(state.photos[0].bmp,w,h),0,0);
+    state.result={w,h,mode:state.mode,n:state.photos.length};
+    $('#empty').hidden=true;$('#compare').hidden=false;$('#compareBar').hidden=false;
+    $('#exportBtn').disabled=false;state.busy=false;$('#stackBtn').disabled=false;
+    setProgress(1);setStatus(state.photos.length+' frames · '+state.mode+' · '+w+'×'+h+' — drag to compare');
+    requestAnimationFrame(applyCompare);
+  };
+  worker.onerror=err=>{worker.terminate();state.busy=false;$('#stackBtn').disabled=false;setStatus('Stack failed: '+err.message)};
+  worker.postMessage({buffers,mode:state.mode,w,h},buffers);
+}
+$('#stackBtn').onclick=stack;
+$('#exportBtn').onclick=()=>{
+  const fmt=$('#fmtSel').value,ext=fmt==='image/png'?'png':'jpg';
+  $('#afterCv').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='empty-street.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},fmt,0.92);
+};
+// --- synthetic sample: street with moving people + car ---
+function drawStreet(ctx,w,h,t,seed){
+  const sky=ctx.createLinearGradient(0,0,0,h*0.55);sky.addColorStop(0,'#7ec8e8');sky.addColorStop(1,'#dff3fb');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h*0.55);
+  ctx.fillStyle='#ffe9a8';ctx.beginPath();ctx.arc(w*0.86,h*0.14,34,0,7);ctx.fill();
+  const buildings=[['#b5654d',0,0.30],['#8a7f72',0.16,0.38],['#c98a5e',0.34,0.26],['#6e7f8c',0.52,0.42],['#a85846',0.70,0.32],['#7d6a58',0.86,0.36]];
+  for(const[col,x,bw]of buildings){const bh=h*(0.30+((x*37)%0.16));ctx.fillStyle=col;ctx.fillRect(w*x,h*0.55-bh,w*bw*0.55,bh);
+    ctx.fillStyle='rgba(255,240,200,.85)';
+    for(let wy=h*0.55-bh+14;wy<h*0.52;wy+=30)for(let wx=w*x+10;wx<w*x+w*bw*0.55-16;wx+=26)ctx.fillRect(wx,wy,14,18);}
+  ctx.fillStyle='#9aa0a4';ctx.fillRect(0,h*0.55,w,h*0.13);           // sidewalk
+  ctx.fillStyle='#3c4147';ctx.fillRect(0,h*0.68,w,h*0.32);           // road
+  ctx.fillStyle='#f5f5f0';
+  for(let x=0;x<w;x+=90)ctx.fillRect(x,h*0.825,52,7);                 // lane dashes
+  for(let i=0;i<6;i++)ctx.fillRect(w*0.42+i*26,h*0.70,15,h*0.27);    // crosswalk
+  ctx.fillStyle='#4d7c4d';                                            // palms
+  for(const px of[0.06,0.95]){ctx.fillStyle='#7a5a3a';ctx.fillRect(w*px,h*0.34,9,h*0.24);ctx.fillStyle='#3e8e4f';
+    for(let a=0;a<6;a++){ctx.save();ctx.translate(w*px+4,h*0.34);ctx.rotate(a*Math.PI/3);ctx.fillRect(0,-4,64,8);ctx.restore()}}
+  // moving car
+  const carX=((t*0.21+seed*0.09)%1.3-0.15)*w;
+  ctx.fillStyle='#c22e2e';ctx.fillRect(carX,h*0.76,120,34);ctx.fillRect(carX+22,h*0.715,72,28);
+  ctx.fillStyle='#222';for(const wx of[carX+18,carX+92]){ctx.beginPath();ctx.arc(wx,h*0.815,13,0,7);ctx.fill()}
+  // moving people
+  const cols=['#e33','#36c','#fa0','#2a2','#c3c','#089','#f6c','#630'];
+  for(let i=0;i<7;i++){
+    const dir=i%2?1:-1,speed=0.11+((i*29)%40)/500,phase=(i*0.37+seed*0.23)%1;
+    let px=((phase+dir*t*speed)%1.2+1.2)%1.2-0.1;px*=w;
+    const py=h*(0.585+((i*17)%10)/220),s=1+((i*13)%10)/28,col=cols[i%cols.length];
+    ctx.fillStyle='#f2c79b';ctx.beginPath();ctx.arc(px,py-52*s,10*s,0,7);ctx.fill();       // head
+    ctx.fillStyle=col;ctx.fillRect(px-9*s,py-42*s,18*s,34*s);                               // torso
+    ctx.strokeStyle='#2b2f36';ctx.lineWidth=6*s;ctx.lineCap='round';
+    const sw=Math.sin(t*6+i*2)*13*s;
+    ctx.beginPath();ctx.moveTo(px,py-8*s);ctx.lineTo(px+sw,py+22*s);ctx.moveTo(px,py-8*s);ctx.lineTo(px-sw,py+22*s);ctx.stroke();
+    ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(px,py-36*s);ctx.lineTo(px-sw*0.8,py-12*s);ctx.moveTo(px,py-36*s);ctx.lineTo(px+sw*0.8,py-12*s);ctx.stroke();
+  }
+}
+$('#sampleBtn').onclick=async()=>{
+  state.photos.forEach(p=>p.bmp.close&&p.bmp.close());state.photos=[];state.result=null;
+  const w=960,h=640;
+  for(let i=0;i<9;i++){
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    drawStreet(c.getContext('2d'),w,h,i*2.3,i);
+    state.photos.push({bmp:await createImageBitmap(c),name:'sample-'+(i+1)});
+  }
+  document.querySelector('#alignChk').checked=false;refresh();setStatus('Sample loaded — 9 frames, 7 people + a car. Hit Stack.');
+};
+window.__emptyStreet={state,stack,drawStreet};
+refresh();
+</script>
+<!-- EMPTY_STREET_APP_END -->
+</body></html>
